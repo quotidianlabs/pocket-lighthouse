@@ -1,2 +1,22 @@
-# pocket-lighthouse
-Pocket Lighthouse, a local-first puzzle game for iOS and Android.
+# Pocket Lighthouse
+
+An offline grid puzzle for iOS and Android. The
+[web playtest](https://lesnik512.github.io/pocket-lighthouse/) has the 12
+reference levels. This repository currently contains the Flutter scaffold.
+
+## Development
+
+Install Flutter 3.44.2 and [just](https://github.com/casey/just). Start an
+Android emulator or iOS simulator, then run:
+
+```sh
+just install
+flutter run
+```
+
+`just lint-ci` checks formatting and analysis. `just test` runs the widget
+tests. To run the coverage gate locally, install its pinned tool once with
+`dart pub global activate coverde 0.4.0`, then run `just coverage`.
+
+`flutter test integration_test/app_launch_test.dart` runs the startup check
+on a connected mobile device. CI runs it on both mobile platforms.
