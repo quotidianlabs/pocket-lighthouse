@@ -22,7 +22,6 @@ jobs:
           flutter-version: '3.44.2'
           channel: stable
           cache: true
-      - run: flutter pub get
       - name: Build and verify the signed APK
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -47,7 +46,7 @@ jobs:
           printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=upload\nkeyPassword=%s\n' \
             "$keystore" "$STORE_PASSWORD" "$STORE_PASSWORD" > android/key.properties
 
-          flutter build apk --release --no-pub
+          flutter build apk --release
 
           sdk_dir=${ANDROID_HOME:-${ANDROID_SDK_ROOT:?Android SDK is missing}}
           apksigner=$(find "$sdk_dir/build-tools" -maxdepth 2 -type f -name apksigner | sort -V | tail -n 1)
