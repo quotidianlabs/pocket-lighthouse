@@ -1,0 +1,79 @@
+name: Android beta
+
+on:
+  push:
+    tags:
+      - '[0-9]+.[0-9]+.[0-9]+-beta.[0-9]+'
+
+permissions:
+  contents: write
+
+jobs:
+  beta:
+    name: Build and publish the signed APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.44.2'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Build and verify the signed APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          EXPECTED_CERT_SHA256: c79230b960bf3c7b60481e4d2d720a042eead6e14c758bd36888cd05ca76b7fc
+        run: |
+          set -euo pipefail
+          version=$(awk '$1 == "version:" { print $2; exit }' pubspec.yaml)
+          if [[ ! $version =~ ^[0-9]+\.[0-9]+\.[0-9]+\+[1-9][0-9]*$ ||
+                ${GITHUB_REF_NAME%-beta.*} != "${version%%+*}" ]]; then
+            echo "::error::Beta tag and pubspec version must have the same version core."
+            exit 1
+          fi
+
+          : "${KEYSTORE_BASE64:?Android signing keystore is missing}"
+          : "${STORE_PASSWORD:?Android signing password is missing}"
+          umask 077
+          keystore="$RUNNER_TEMP/pocket-lighthouse-release.p12"
+          trap 'rm -f "$keystore" android/key.properties' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          test -s "$keystore"
+          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=upload\nkeyPassword=%s\n' \
+            "$keystore" "$STORE_PASSWORD" "$STORE_PASSWORD" > android/key.properties
+
+          flutter build apk --release --no-pub
+
+          sdk_dir=${ANDROID_HOME:-${ANDROID_SDK_ROOT:?Android SDK is missing}}
+          apksigner=$(find "$sdk_dir/build-tools" -maxdepth 2 -type f -name apksigner | sort -V | tail -n 1)
+          test -x "$apksigner"
+          apk_dir=build/app/outputs/flutter-apk
+          apk="pocket-lighthouse-${GITHUB_REF_NAME}.apk"
+          mv "$apk_dir/app-release.apk" "$apk_dir/$apk"
+
+          cert_info=$("$apksigner" verify --print-certs "$apk_dir/$apk")
+          fingerprint=$(awk -F ': ' '$1 == "Signer #1 certificate SHA-256 digest" { print $2 }' <<< "$cert_info")
+          if [[ "$fingerprint" != "$EXPECTED_CERT_SHA256" ]]; then
+            echo "::error::APK signer does not match the Pocket Lighthouse release certificate."
+            exit 1
+          fi
+          printf 'Signing certificate SHA-256 %s\n' "$fingerprint"
+
+          badging=$("${apksigner%/*}/aapt" dump badging "$apk_dir/$apk")
+          grep -F "package: name='io.github.quotidianlabs.pocketlighthouse' versionCode='${version##*+}' versionName='${version%%+*}'" <<< "$badging"
+          grep -F "native-code:" <<< "$badging"
+          (cd "$apk_dir" && sha256sum "$apk" > "$apk.sha256")
+      - name: Publish the beta release
+        uses: softprops/action-gh-release@v3
+        with:
+          name: Pocket Lighthouse ${{ github.ref_name }}
+          prerelease: true
+          fail_on_unmatched_files: true
+          files: |
+            build/app/outputs/flutter-apk/pocket-lighthouse-${{ github.ref_name }}.apk
+            build/app/outputs/flutter-apk/pocket-lighthouse-${{ github.ref_name }}.apk.sha256

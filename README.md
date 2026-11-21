@@ -27,3 +27,6 @@ coverage gate locally, install its pinned tool once with
 `flutter test integration_test/app_launch_test.dart` checks solving, undo,
 reset, level selection, and progress restoration on a connected mobile
 device. CI runs it on both mobile platforms.
+
+See [Android beta releases](docs/android-release.md) for signed APKs and
+the RuStore submission path.
