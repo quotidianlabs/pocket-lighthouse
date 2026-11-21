@@ -43,6 +43,12 @@ jobs:
           trap 'rm -f "$keystore" android/key.properties' EXIT
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$keystore"
           test -s "$keystore"
+          keystore_fingerprint=$(openssl pkcs12 -in "$keystore" -clcerts -nokeys -passin env:STORE_PASSWORD |
+            openssl x509 -outform DER | sha256sum | awk '{print $1}')
+          if [[ "$keystore_fingerprint" != "$EXPECTED_CERT_SHA256" ]]; then
+            echo "::error::The configured keystore does not contain the Pocket Lighthouse release certificate."
+            exit 1
+          fi
           printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=upload\nkeyPassword=%s\n' \
             "$keystore" "$STORE_PASSWORD" "$STORE_PASSWORD" > android/key.properties
 
@@ -55,8 +61,9 @@ jobs:
           apk="pocket-lighthouse-${GITHUB_REF_NAME}.apk"
           mv "$apk_dir/app-release.apk" "$apk_dir/$apk"
 
-          cert_info=$("$apksigner" verify --print-certs "$apk_dir/$apk")
-          fingerprint=$(awk -F ': ' '$1 == "Signer #1 certificate SHA-256 digest" { print $2 }' <<< "$cert_info")
+          cert_info=$("$apksigner" verify --verbose --print-certs "$apk_dir/$apk")
+          printf '%s\n' "$cert_info"
+          fingerprint=$(awk '/^Signer .* certificate SHA-256 digest: / {print tolower($NF)}' <<< "$cert_info" | sort -u)
           if [[ "$fingerprint" != "$EXPECTED_CERT_SHA256" ]]; then
             echo "::error::APK signer does not match the Pocket Lighthouse release certificate."
             exit 1
