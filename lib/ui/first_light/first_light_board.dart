@@ -1,0 +1,265 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:pocket_lighthouse/domain/level.dart';
+import 'package:pocket_lighthouse/domain/puzzle.dart';
+
+const _amber = Color(0xffffd18b);
+
+class FirstLightBoard extends StatelessWidget {
+  const FirstLightBoard({
+    required this.puzzle,
+    required this.onTurn,
+    super.key,
+  });
+
+  final Puzzle puzzle;
+  final ValueChanged<Cell> onTurn;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: const Color(0xff142e3b),
+        border: Border.all(color: const Color(0xff3a5966)),
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(6),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: AspectRatio(
+            aspectRatio: 1,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final tile = constraints.maxWidth / puzzle.level.size;
+
+                return Stack(
+                  children: [
+                    Positioned.fill(
+                      child: CustomPaint(painter: _BoardPainter(puzzle)),
+                    ),
+                    for (final entry in puzzle.directions.entries)
+                      Positioned(
+                        left: tile * entry.key.column,
+                        top: tile * entry.key.row,
+                        width: tile,
+                        height: tile,
+                        child: Semantics(
+                          label:
+                              'Lighthouse at row ${entry.key.row + 1}, '
+                              'column ${entry.key.column + 1}, '
+                              'facing ${entry.value.name}',
+                          button: true,
+                          onTap: () => onTurn(entry.key),
+                          excludeSemantics: true,
+                          child: Material(
+                            type: MaterialType.transparency,
+                            child: InkWell(onTap: () => onTurn(entry.key)),
+                          ),
+                        ),
+                      ),
+                    for (final entry in puzzle.level.buoyTargets.entries)
+                      Positioned(
+                        left: tile * entry.key.column,
+                        top: tile * entry.key.row,
+                        width: tile,
+                        height: tile,
+                        child: _BuoyMarker(
+                          cell: entry.key,
+                          count: puzzle.buoyCounts[entry.key]!,
+                          target: entry.value,
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BuoyMarker extends StatelessWidget {
+  const _BuoyMarker({
+    required this.cell,
+    required this.count,
+    required this.target,
+  });
+
+  final Cell cell;
+  final int count;
+  final int target;
+
+  @override
+  Widget build(BuildContext context) {
+    final (fill, outline, ink) = switch (count.compareTo(target)) {
+      0 => (
+        const Color(0xff19514a),
+        const Color(0xff9be6d4),
+        const Color(0xffd7fff1),
+      ),
+      > 0 => (
+        const Color(0xff573939),
+        const Color(0xffecac92),
+        const Color(0xffffddc7),
+      ),
+      _ => (
+        const Color(0xff153441),
+        const Color(0xff89acb9),
+        const Color(0xffe5f0f0),
+      ),
+    };
+
+    return Semantics(
+      label:
+          'Buoy at row ${cell.row + 1}, column ${cell.column + 1}, '
+          'receives $count, needs $target',
+      excludeSemantics: true,
+      child: Center(
+        child: FractionallySizedBox(
+          widthFactor: .67,
+          heightFactor: .67,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: fill,
+              border: Border.all(color: outline),
+            ),
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    '$count/$target',
+                    style: TextStyle(
+                      color: ink,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BoardPainter extends CustomPainter {
+  const _BoardPainter(this.puzzle);
+
+  final Puzzle puzzle;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final tile = size.width / puzzle.level.size;
+    Offset center(Cell cell) =>
+        Offset((cell.column + .5) * tile, (cell.row + .5) * tile);
+
+    final bounds = Offset.zero & size;
+    canvas.drawRect(
+      bounds,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xff245266), Color(0xff0f3448)],
+        ).createShader(bounds),
+    );
+
+    final grid = Paint()..color = const Color(0x28b0e3ea);
+    for (var index = 1; index < puzzle.level.size; index++) {
+      final line = tile * index;
+      canvas.drawLine(Offset(line, 0), Offset(line, size.height), grid);
+      canvas.drawLine(Offset(0, line), Offset(size.width, line), grid);
+    }
+
+    final beam = Paint()
+      ..color = const Color(0x68ffce83)
+      ..strokeWidth = tile * .14;
+    for (final entry in puzzle.beams.entries) {
+      final direction = puzzle.directions[entry.key]!;
+      final start = center(entry.key);
+      final distance = (entry.value.length + .5) * tile;
+      final end =
+          start +
+          Offset(
+            direction.columnDelta * distance,
+            direction.rowDelta * distance,
+          );
+      canvas.drawLine(start, end, beam);
+    }
+
+    for (final entry in puzzle.directions.entries) {
+      _paintLighthouse(canvas, center(entry.key), tile, entry.value);
+    }
+  }
+
+  void _paintLighthouse(
+    Canvas canvas,
+    Offset center,
+    double tile,
+    Direction direction,
+  ) {
+    canvas.save();
+    canvas.translate(center.dx, center.dy);
+    canvas.scale(tile);
+    canvas.drawCircle(
+      Offset.zero,
+      .32,
+      Paint()..color = const Color(0xff332f30),
+    );
+    canvas.drawCircle(
+      Offset.zero,
+      .32,
+      Paint()
+        ..color = _amber
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = .015,
+    );
+
+    final cream = Paint()..color = const Color(0xffffeed0);
+    canvas.drawPath(
+      Path()..addPolygon(const [
+        Offset(-.07, -.08),
+        Offset(.07, -.08),
+        Offset(.12, .18),
+        Offset(-.12, .18),
+      ], true),
+      cream,
+    );
+    canvas.drawPath(
+      Path()..addPolygon(const [
+        Offset(-.12, -.1),
+        Offset(0, -.23),
+        Offset(.12, -.1),
+      ], true),
+      cream,
+    );
+    canvas.drawRect(
+      const Rect.fromLTRB(-.087, .01, .087, .065),
+      Paint()..color = const Color(0xffd77f65),
+    );
+
+    canvas.rotate(direction.index * math.pi / 2);
+    canvas.drawPath(
+      Path()..addPolygon(const [
+        Offset(0, -.44),
+        Offset(.06, -.33),
+        Offset(-.06, -.33),
+      ], true),
+      Paint()..color = _amber,
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_BoardPainter oldDelegate) => oldDelegate.puzzle != puzzle;
+}
