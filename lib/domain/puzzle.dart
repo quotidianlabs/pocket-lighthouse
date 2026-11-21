@@ -18,9 +18,11 @@ final class Puzzle {
       buoy: beams.values.where((path) => path.contains(buoy)).length,
   });
 
-  bool get isSolved => level.buoyTargets.entries.every(
-    (target) => buoyCounts[target.key] == target.value,
-  );
+  late final int matchedBuoyCount = level.buoyTargets.entries
+      .where((target) => buoyCounts[target.key] == target.value)
+      .length;
+
+  bool get isSolved => matchedBuoyCount == level.buoyTargets.length;
 
   Puzzle turn(Cell lighthouse) {
     final direction = directions[lighthouse];
