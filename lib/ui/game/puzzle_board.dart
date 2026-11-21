@@ -6,12 +6,8 @@ import 'package:pocket_lighthouse/domain/puzzle.dart';
 
 const _amber = Color(0xffffd18b);
 
-class FirstLightBoard extends StatelessWidget {
-  const FirstLightBoard({
-    required this.puzzle,
-    required this.onTurn,
-    super.key,
-  });
+class PuzzleBoard extends StatelessWidget {
+  const PuzzleBoard({required this.puzzle, required this.onTurn, super.key});
 
   final Puzzle puzzle;
   final ValueChanged<Cell> onTurn;
@@ -39,6 +35,19 @@ class FirstLightBoard extends StatelessWidget {
                     Positioned.fill(
                       child: CustomPaint(painter: _BoardPainter(puzzle)),
                     ),
+                    for (final cliff in puzzle.level.cliffs)
+                      Positioned(
+                        left: tile * cliff.column,
+                        top: tile * cliff.row,
+                        width: tile,
+                        height: tile,
+                        child: Semantics(
+                          container: true,
+                          label:
+                              'Cliff at row ${cliff.row + 1}, column ${cliff.column + 1}',
+                          child: const SizedBox.expand(),
+                        ),
+                      ),
                     for (final entry in puzzle.directions.entries)
                       Positioned(
                         left: tile * entry.key.column,
@@ -197,9 +206,48 @@ class _BoardPainter extends CustomPainter {
       canvas.drawLine(start, end, beam);
     }
 
+    for (final cliff in puzzle.level.cliffs) {
+      _paintCliff(canvas, center(cliff), tile);
+    }
+
     for (final entry in puzzle.directions.entries) {
       _paintLighthouse(canvas, center(entry.key), tile, entry.value);
     }
+  }
+
+  void _paintCliff(Canvas canvas, Offset center, double tile) {
+    canvas.save();
+    canvas.translate(center.dx, center.dy);
+    canvas.scale(tile);
+    final rock = Path()
+      ..addPolygon(const [
+        Offset(-.47, -.3),
+        Offset(-.34, -.48),
+        Offset(.22, -.48),
+        Offset(.48, -.29),
+        Offset(.47, .34),
+        Offset(.29, .48),
+        Offset(-.29, .48),
+        Offset(-.47, .3),
+      ], true);
+    canvas.drawPath(
+      rock,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xffb4a68c), Color(0xff504b4d)],
+        ).createShader(const Rect.fromLTRB(-.5, -.5, .5, .5)),
+    );
+    canvas.clipPath(rock);
+    final stratum = Paint()
+      ..color = const Color(0x54534d45)
+      ..strokeWidth = .025;
+    for (var index = 0; index < 5; index++) {
+      final y = index * .17 - .3;
+      canvas.drawLine(Offset(-.5, y + .25), Offset(.5, y - .25), stratum);
+    }
+    canvas.restore();
   }
 
   void _paintLighthouse(

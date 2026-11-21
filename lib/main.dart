@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:pocket_lighthouse/ui/first_light/first_light_screen.dart';
+import 'package:pocket_lighthouse/ui/game/game_screen.dart';
 
 void main() {
   runApp(const ProviderScope(child: PocketLighthouseApp()));
@@ -22,7 +22,7 @@ class PocketLighthouseApp extends StatelessWidget {
           onSurface: Color(0xfff4eee1),
         ),
       ),
-      home: const FirstLightScreen(),
+      home: const GameScreen(),
     );
   }
 }
