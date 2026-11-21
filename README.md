@@ -2,7 +2,8 @@
 
 An offline grid puzzle for iOS and Android. The
 [web playtest](https://lesnik512.github.io/pocket-lighthouse/) has the 12
-reference levels. This repository currently contains the Flutter scaffold.
+reference levels. The Flutter project contains the scaffold and
+[bundled levels](lib/data/levels.dart) backed by [pure Dart rules](lib/domain/).
 
 ## Development
 
@@ -14,8 +15,9 @@ just install
 flutter run
 ```
 
-`just lint-ci` checks formatting and analysis. `just test` runs the widget
-tests. To run the coverage gate locally, install its pinned tool once with
+`just lint-ci` checks formatting and analysis. `just test` runs the unit and
+widget tests, including a uniqueness check for each bundled level. To run the
+coverage gate locally, install its pinned tool once with
 `dart pub global activate coverde 0.4.0`, then run `just coverage`.
 
 `flutter test integration_test/app_launch_test.dart` runs the startup check

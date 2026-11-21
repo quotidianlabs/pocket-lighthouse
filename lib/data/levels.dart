@@ -1,0 +1,108 @@
+import 'package:pocket_lighthouse/domain/level.dart';
+
+final levels = List<Level>.unmodifiable([
+  Level.fromRows(
+    id: 'first-light',
+    name: 'First Light',
+    difficulty: LevelDifficulty.tutorial,
+    rows: ['.S.1.', '.....', '.1.N1', '.....', '.E.0.'],
+  ),
+  Level.fromRows(
+    id: 'breakwater',
+    name: 'Breakwater',
+    difficulty: LevelDifficulty.easy,
+    rows: ['.....', '...1.', 'E1#1.', '.N..1', '...W.'],
+  ),
+  Level.fromRows(
+    id: 'rocky-cove',
+    name: 'Rocky Cove',
+    difficulty: LevelDifficulty.easy,
+    rows: ['.N11.', '....E', '1#.1N', '.....', 'E.#.1'],
+  ),
+  Level.fromRows(
+    id: 'keep-it-dark',
+    name: 'Keep It Dark',
+    difficulty: LevelDifficulty.easy,
+    rows: ['.E..0', '1...#', '.1..1', '.S.1E', 'S..#.'],
+  ),
+  Level.fromRows(
+    id: 'darkwater-channel',
+    name: 'Darkwater Channel',
+    difficulty: LevelDifficulty.medium,
+    rows: ['.1NE..', '1...##', 'S.110.', '.E..#.', '...11.', '.0..W.'],
+  ),
+  Level.fromRows(
+    id: 'crossing-lights',
+    name: 'Crossing Lights',
+    difficulty: LevelDifficulty.medium,
+    rows: ['..2.#.', '..EN.#', '..11..', '......', '1.ES.0', '..0#1N'],
+  ),
+  Level.fromRows(
+    id: 'twin-beams',
+    name: 'Twin Beams',
+    difficulty: LevelDifficulty.medium,
+    rows: ['S..1..', '#....#', '.0.S1#', '....#.', '0.E.10', '..2SS.'],
+  ),
+  Level.fromRows(
+    id: 'two-harbors',
+    name: 'Two Harbors',
+    difficulty: LevelDifficulty.medium,
+    rows: ['..0...', 'N.E.#0', '2#N1#0', '....#.', 'E...1E', 'N.2...'],
+  ),
+  Level.fromRows(
+    id: 'strait-of-shadows',
+    name: 'Strait of Shadows',
+    difficulty: LevelDifficulty.hard,
+    rows: [
+      '.#1..N.',
+      'S..1...',
+      '..EW.2.',
+      '#.#0...',
+      '.0E.01.',
+      '....#..',
+      '..11S.#',
+    ],
+  ),
+  Level.fromRows(
+    id: 'split-headland',
+    name: 'Split Headland',
+    difficulty: LevelDifficulty.hard,
+    rows: [
+      '..#0.0.',
+      'W.NW..2',
+      '.#N..N1',
+      '.....#.',
+      '#...0..',
+      '1#2.S..',
+      'E0.1.0.',
+    ],
+  ),
+  Level.fromRows(
+    id: 'the-outer-reefs',
+    name: 'The Outer Reefs',
+    difficulty: LevelDifficulty.hard,
+    rows: [
+      '.N....1',
+      'N1..#..',
+      '.#.#...',
+      '.N0..00',
+      '.1.#...',
+      '1.#N1.S',
+      'EW12...',
+    ],
+  ),
+  Level.fromRows(
+    id: 'last-light',
+    name: 'Last Light',
+    difficulty: LevelDifficulty.expert,
+    rows: [
+      '.ES.1#1',
+      '#.1....',
+      '.11..#.',
+      '0S...1S',
+      '1.E.##.',
+      '#1.....',
+      '2.S2S.S',
+    ],
+  ),
+]);

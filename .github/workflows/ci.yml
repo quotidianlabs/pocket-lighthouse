@@ -38,6 +38,11 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v5
+      # The API 34 image needs about 7.4 GB for userdata before it can boot.
+      - name: Free disk space for the emulator
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
@@ -61,8 +66,6 @@ jobs:
           api-level: 34
           target: google_apis
           arch: x86_64
-          # The default userdata partition can exceed the hosted runner's free space.
-          disk-size: 2048M
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           script: flutter test integration_test/app_launch_test.dart
 
