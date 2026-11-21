@@ -28,17 +28,8 @@ runs use debug signing when this file is absent.
 
 ## RuStore
 
-The same APK can be used for a manual first submission. An account owner
-creates Pocket Lighthouse in [RuStore Console](https://console.rustore.ru/)
-using package ID `io.github.quotidianlabs.pocketlighthouse`. Complete the
-listing and the Console’s required disclosures, upload the signed APK, and
-submit it for moderation. See the
-[publication requirements](https://www.rustore.ru/help/en/developers/publishing-and-verifying-apps/app-publication).
-
-For a free game and an invite-only playtest, use
-[RuStore alpha testing](https://www.rustore.ru/help/en/developers/publishing-and-verifying-apps/app-publication/testing/alpha-testing)
-and add testers by VK ID. Later uploads need the same package and certificate
-and a higher `versionCode` for a new build. After an active version exists,
-updates can be automated using the same publication API that Habbits and
-Nooka use. See the
+Use the [RuStore alpha instructions](rustore-alpha.md) for the first manual
+submission and its listing assets. After an active version exists, updates
+can be automated using the same publication API that Habbits and Nooka use.
+See the
 [RuStore upload API](https://www.rustore.ru/help/en/work-with-rustore-api/api-upload-publication-app/create-draft-version).
