@@ -73,6 +73,15 @@ void main() {
     expect(() => puzzle.turn((row: 0, column: 1)), throwsArgumentError);
   });
 
+  test('Restored directions must refer to the level’s lighthouses', () {
+    final level = levelWithRows(['N1', '..']);
+
+    expect(
+      () => Puzzle.restore(level, {(row: 0, column: 1): Direction.east}),
+      throwsArgumentError,
+    );
+  });
+
   test('A level requires a square grid with a lighthouse and a buoy', () {
     for (final rows in <List<String>>[
       [],

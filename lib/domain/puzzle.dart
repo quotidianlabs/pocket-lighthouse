@@ -3,6 +3,14 @@ import 'package:pocket_lighthouse/domain/level.dart';
 final class Puzzle {
   Puzzle.start(Level level) : this._(level, level.startingDirections);
 
+  factory Puzzle.restore(Level level, Map<Cell, Direction> directions) {
+    if (directions.length != level.startingDirections.length ||
+        !level.startingDirections.keys.every(directions.containsKey)) {
+      throw ArgumentError('Saved directions must match the level lighthouses.');
+    }
+    return Puzzle._(level, Map.unmodifiable(directions));
+  }
+
   Puzzle._(this.level, this.directions);
 
   final Level level;
