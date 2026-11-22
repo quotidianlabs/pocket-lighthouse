@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart'
-    show ListView, Scrollable, Size, SizedBox;
+    show ListView, Scrollable, Size, SizedBox, TextButton;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pocket_lighthouse/data/levels.dart';
@@ -148,6 +148,46 @@ void main() {
     await _press(tester, 'Undo');
     expect(find.text('Puzzle solved!'), findsNothing);
     expect(find.text('3 of 4 buoys matched'), findsOneWidget);
+  });
+
+  testWidgets('Previous and Next navigate in order and retain progress', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 640);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await _launch(tester);
+
+    final previous = find.widgetWithText(TextButton, 'Previous');
+    final next = find.widgetWithText(TextButton, 'Next');
+    expect(tester.widget<TextButton>(previous).onPressed, isNull);
+
+    await _turnLighthouse(tester, 1, 2);
+    await _press(tester, 'Next');
+    expect(find.text('Breakwater'), findsOneWidget);
+    await _press(tester, 'Previous');
+    expect(
+      find.bySemanticsLabel('Lighthouse at row 1, column 2, facing west'),
+      findsOneWidget,
+    );
+    await _press(tester, 'Undo');
+    expect(
+      find.bySemanticsLabel('Lighthouse at row 1, column 2, facing south'),
+      findsOneWidget,
+    );
+
+    for (final level in levels.skip(1)) {
+      await _press(tester, 'Next');
+      expect(find.text(level.name), findsOneWidget);
+    }
+    expect(tester.widget<TextButton>(next).onPressed, isNull);
+
+    await tester.pumpWidget(const SizedBox());
+    SharedPreferences.resetStatic();
+    await _launch(tester);
+    expect(find.text('Last Light'), findsOneWidget);
+    expect(tester.widget<TextButton>(next).onPressed, isNull);
   });
 
   testWidgets('Every level can be selected and solved on a narrow phone', (

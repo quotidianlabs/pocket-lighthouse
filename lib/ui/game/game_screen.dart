@@ -36,6 +36,8 @@ class GameScreen extends ConsumerWidget {
     }
     final (progress: progress, saveFailed: saveFailed) = session.requireValue;
     final puzzle = progress.selectedPuzzle;
+    final levelIds = progress.puzzles.keys.toList(growable: false);
+    final levelIndex = levelIds.indexOf(progress.selectedLevelId);
     final viewModel = ref.read(gameProvider.notifier);
     final text = Theme.of(context).textTheme;
     final solved = puzzle.isSolved;
@@ -78,6 +80,30 @@ class GameScreen extends ConsumerWidget {
                           }
                         },
                         child: const Text('Levels'),
+                      ),
+                    ],
+                  ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      TextButton.icon(
+                        onPressed: levelIndex > 0
+                            ? () => viewModel.selectLevel(
+                                levelIds[levelIndex - 1],
+                              )
+                            : null,
+                        icon: const Icon(Icons.chevron_left),
+                        label: const Text('Previous'),
+                      ),
+                      TextButton.icon(
+                        onPressed: levelIndex < levelIds.length - 1
+                            ? () => viewModel.selectLevel(
+                                levelIds[levelIndex + 1],
+                              )
+                            : null,
+                        icon: const Icon(Icons.chevron_right),
+                        label: const Text('Next'),
+                        iconAlignment: IconAlignment.end,
                       ),
                     ],
                   ),
