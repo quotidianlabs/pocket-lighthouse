@@ -18,10 +18,10 @@ class PuzzleBoard extends StatelessWidget {
       decoration: BoxDecoration(
         color: const Color(0xff142e3b),
         border: Border.all(color: const Color(0xff3a5966)),
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(6),
+        padding: const EdgeInsets.all(2),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(12),
           child: AspectRatio(
@@ -104,21 +104,24 @@ class _BuoyMarker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (fill, outline, ink) = switch (count.compareTo(target)) {
+    final (fill, outline, ink, badge) = switch (count.compareTo(target)) {
       0 => (
         const Color(0xff19514a),
         const Color(0xff9be6d4),
         const Color(0xffd7fff1),
+        Icons.check,
       ),
       > 0 => (
         const Color(0xff573939),
         const Color(0xffecac92),
         const Color(0xffffddc7),
+        Icons.priority_high,
       ),
       _ => (
         const Color(0xff153441),
         const Color(0xff89acb9),
         const Color(0xffe5f0f0),
+        null,
       ),
     };
 
@@ -127,35 +130,58 @@ class _BuoyMarker extends StatelessWidget {
           'Buoy at row ${cell.row + 1}, column ${cell.column + 1}, '
           'receives $count, needs $target',
       excludeSemantics: true,
-      child: Center(
-        child: FractionallySizedBox(
-          widthFactor: .67,
-          heightFactor: .67,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: fill,
-              border: Border.all(color: outline),
-            ),
-            child: Center(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    '$count/$target',
-                    style: TextStyle(
-                      color: ink,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      fontFeatures: const [FontFeature.tabularFigures()],
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Center(
+            child: FractionallySizedBox(
+              widthFactor: .72,
+              heightFactor: .72,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: fill,
+                  border: Border.all(color: outline),
+                ),
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 2),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        '$count/$target',
+                        style: TextStyle(
+                          color: ink,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
           ),
-        ),
+          if (badge != null)
+            Align(
+              alignment: const Alignment(.82, -.82),
+              child: FractionallySizedBox(
+                widthFactor: .3,
+                heightFactor: .3,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: outline,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(1),
+                    child: FittedBox(child: Icon(badge, color: fill)),
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -190,9 +216,12 @@ class _BoardPainter extends CustomPainter {
       canvas.drawLine(Offset(0, line), Offset(size.width, line), grid);
     }
 
-    final beam = Paint()
-      ..color = const Color(0x68ffce83)
-      ..strokeWidth = tile * .14;
+    final beamGlow = Paint()
+      ..color = const Color(0x22ffce83)
+      ..strokeWidth = tile * .23;
+    final beamCore = Paint()
+      ..color = const Color(0xa6ffce83)
+      ..strokeWidth = tile * .11;
     for (final entry in puzzle.beams.entries) {
       final direction = puzzle.directions[entry.key]!;
       final start = center(entry.key);
@@ -203,7 +232,8 @@ class _BoardPainter extends CustomPainter {
             direction.columnDelta * distance,
             direction.rowDelta * distance,
           );
-      canvas.drawLine(start, end, beam);
+      canvas.drawLine(start, end, beamGlow);
+      canvas.drawLine(start, end, beamCore);
     }
 
     for (final cliff in puzzle.level.cliffs) {
@@ -299,9 +329,9 @@ class _BoardPainter extends CustomPainter {
     canvas.rotate(direction.index * math.pi / 2);
     canvas.drawPath(
       Path()..addPolygon(const [
-        Offset(0, -.44),
-        Offset(.06, -.33),
-        Offset(-.06, -.33),
+        Offset(0, -.48),
+        Offset(.10, -.29),
+        Offset(-.10, -.29),
       ], true),
       Paint()..color = _amber,
     );
