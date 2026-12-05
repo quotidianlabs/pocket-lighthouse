@@ -9,7 +9,8 @@ fail() {
 request() {
   local operation=$1 response
   shift
-  response=$(curl --fail --silent --show-error --connect-timeout 15 --max-time 300 "$@") ||
+  response=$(curl --fail --silent --show-error --connect-timeout 15 --max-time 300 \
+    --cacert .github/scripts/rustore-root-ca.pem "$@") ||
     fail "$operation failed. Check RuStore Console before retrying."
   jq -e '.code == "OK"' <<< "$response" > /dev/null ||
     fail "$operation was rejected. Check RuStore Console before retrying."
