@@ -37,7 +37,6 @@ android {
         if (releaseSigningFile.isFile) {
             create("release") {
                 storeFile = rootProject.file(releaseSigning.getProperty("storeFile"))
-                storeType = "PKCS12"
                 storePassword = releaseSigning.getProperty("storePassword")
                 keyAlias = releaseSigning.getProperty("keyAlias")
                 keyPassword = releaseSigning.getProperty("keyPassword")
