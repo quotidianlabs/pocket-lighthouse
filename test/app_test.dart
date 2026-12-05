@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart'
-    show ListView, Scrollable, Size, SizedBox, TextButton;
+    show ListView, Scrollable, Size, SizedBox, TextButton, Theme;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pocket_lighthouse/data/levels.dart';
@@ -132,7 +132,7 @@ void main() {
     },
   );
 
-  testWidgets('Solving First Light shows a win on a narrow phone', (
+  testWidgets('Solving First Light emphasizes Next until the solve is undone', (
     tester,
   ) async {
     tester.view.devicePixelRatio = 1;
@@ -140,21 +140,34 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     await _launch(tester);
+    final next = find.widgetWithText(TextButton, 'Next');
+    final title = find.text('First Light');
+    final nextPosition = tester.getCenter(next) - tester.getTopLeft(title);
 
     await _solveFirstLight(tester);
 
     expect(find.text('Puzzle solved!'), findsOneWidget);
+    expect(tester.getCenter(next) - tester.getTopLeft(title), nextPosition);
+    expect(
+      tester.widget<TextButton>(next).style?.backgroundColor?.resolve({}),
+      Theme.of(tester.element(next)).colorScheme.primary,
+    );
 
     await _press(tester, 'Undo');
     expect(find.text('Puzzle solved!'), findsNothing);
     expect(find.text('3 of 4 buoys matched'), findsOneWidget);
+    expect(tester.widget<TextButton>(next).style, isNull);
+
+    await _turnLighthouse(tester, 5, 2);
+    await _press(tester, 'Next');
+    expect(find.text('Breakwater'), findsOneWidget);
   });
 
   testWidgets('Previous and Next navigate in order and retain progress', (
     tester,
   ) async {
     tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(320, 640);
+    tester.view.physicalSize = const Size(360, 640);
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     await _launch(tester);
@@ -182,6 +195,10 @@ void main() {
       expect(find.text(level.name), findsOneWidget);
     }
     expect(tester.widget<TextButton>(next).onPressed, isNull);
+    final lighthouse = find.bySemanticsLabel(
+      'Lighthouse at row 1, column 2, facing east',
+    );
+    expect(tester.getSize(lighthouse).shortestSide, greaterThanOrEqualTo(48));
 
     await tester.pumpWidget(const SizedBox());
     SharedPreferences.resetStatic();
@@ -189,6 +206,40 @@ void main() {
     expect(find.text('Last Light'), findsOneWidget);
     expect(tester.widget<TextButton>(next).onPressed, isNull);
   });
+
+  testWidgets(
+    'Level tips introduce the rules and the full guide stays available',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 640);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      await _launch(tester);
+
+      expect(find.textContaining('A buoy marked 0/1'), findsOneWidget);
+      expect(find.textContaining('Cliffs stop beams.'), findsNothing);
+
+      await _press(tester, 'Next');
+      expect(find.textContaining('Cliffs stop beams.'), findsOneWidget);
+      expect(find.textContaining('A buoy marked 0/1'), findsNothing);
+
+      await _press(tester, 'Next');
+      expect(find.textContaining('Cliffs stop beams.'), findsNothing);
+      await _press(tester, 'Rules');
+      expect(
+        find.textContaining('buoys need two beams at once'),
+        findsOneWidget,
+      );
+      await _press(tester, 'Done');
+      expect(find.text('Rocky Cove'), findsOneWidget);
+
+      for (var index = 0; index < 3; index++) {
+        await _press(tester, 'Next');
+      }
+      expect(find.text('Crossing Lights'), findsOneWidget);
+      expect(find.textContaining('A buoy marked 0/2'), findsOneWidget);
+    },
+  );
 
   testWidgets('Every level can be selected and solved on a narrow phone', (
     tester,

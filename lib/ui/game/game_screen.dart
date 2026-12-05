@@ -39,8 +39,19 @@ class GameScreen extends ConsumerWidget {
     final levelIds = progress.puzzles.keys.toList(growable: false);
     final levelIndex = levelIds.indexOf(progress.selectedLevelId);
     final viewModel = ref.read(gameProvider.notifier);
-    final text = Theme.of(context).textTheme;
+    final theme = Theme.of(context);
+    final text = theme.textTheme;
     final solved = puzzle.isSolved;
+    final canGoNext = levelIndex < levelIds.length - 1;
+    final tip = switch (puzzle.level.id) {
+      'first-light' =>
+        'Tap a lighthouse to turn it clockwise. A buoy marked 0/1 needs one '
+            'beam. A buoy that needs zero must stay dark.',
+      'breakwater' => 'Cliffs stop beams. Watch where the light ends.',
+      'crossing-lights' =>
+        'A buoy marked 0/2 needs beams from two lighthouses at once.',
+      _ => null,
+    };
 
     return Scaffold(
       body: SafeArea(
@@ -50,17 +61,17 @@ class GameScreen extends ConsumerWidget {
             constraints: const BoxConstraints(maxWidth: 480),
             child: SingleChildScrollView(
               key: ValueKey(puzzle.level.id),
-              padding: const EdgeInsets.fromLTRB(16, 22, 16, 24),
+              padding: const EdgeInsets.fromLTRB(10, 14, 10, 24),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
                     'Pocket Lighthouse',
-                    style: text.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
+                    style: text.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 4),
                   Row(
                     children: [
                       Expanded(
@@ -83,8 +94,8 @@ class GameScreen extends ConsumerWidget {
                       ),
                     ],
                   ),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
                     children: [
                       TextButton.icon(
                         onPressed: levelIndex > 0
@@ -96,9 +107,15 @@ class GameScreen extends ConsumerWidget {
                         label: const Text('Previous'),
                       ),
                       TextButton.icon(
-                        onPressed: levelIndex < levelIds.length - 1
+                        onPressed: canGoNext
                             ? () => viewModel.selectLevel(
                                 levelIds[levelIndex + 1],
+                              )
+                            : null,
+                        style: solved && canGoNext
+                            ? TextButton.styleFrom(
+                                foregroundColor: theme.colorScheme.onPrimary,
+                                backgroundColor: theme.colorScheme.primary,
                               )
                             : null,
                         icon: const Icon(Icons.chevron_right),
@@ -107,20 +124,59 @@ class GameScreen extends ConsumerWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 4),
-                  Semantics(
-                    liveRegion: true,
-                    child: Text(
-                      solved
-                          ? 'Puzzle solved!'
-                          : '${puzzle.matchedBuoyCount} of '
-                                '${puzzle.level.buoyTargets.length} buoys matched',
-                      style: text.titleMedium?.copyWith(
-                        color: solved ? const Color(0xff9be6d4) : null,
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Semantics(
+                          liveRegion: true,
+                          child: Text(
+                            solved
+                                ? 'Puzzle solved!'
+                                : '${puzzle.matchedBuoyCount} of '
+                                      '${puzzle.level.buoyTargets.length} buoys matched',
+                            style: text.titleMedium?.copyWith(
+                              color: solved ? const Color(0xff9be6d4) : null,
+                            ),
+                          ),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () => showDialog<void>(
+                          context: context,
+                          builder: (context) => AlertDialog(
+                            title: const Text('Rules'),
+                            scrollable: true,
+                            content: const Text(
+                              'Tap a lighthouse to turn it clockwise. Cliffs '
+                              'stop beams.\n\n'
+                              'Match every buoy’s beam count. The first number '
+                              'is how many beams reach it. The second is how '
+                              'many it needs.\n\n'
+                              'Zero-buoys must stay dark. Two-beam buoys need '
+                              'two beams at once.',
+                            ),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.pop(context),
+                                child: const Text('Done'),
+                              ),
+                            ],
+                          ),
+                        ),
+                        child: const Text('Rules'),
+                      ),
+                    ],
+                  ),
+                  if (tip != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(
+                        tip,
+                        style: text.bodyMedium?.copyWith(
+                          color: const Color(0xffb9cdd2),
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 14),
                   PuzzleBoard(puzzle: puzzle, onTurn: viewModel.turn),
                   const SizedBox(height: 12),
                   Row(
@@ -156,16 +212,6 @@ class GameScreen extends ConsumerWidget {
                         ],
                       ),
                     ),
-                  const SizedBox(height: 12),
-                  Text(
-                    'Tap a lighthouse to turn it clockwise. Cliffs stop beams. '
-                    'Buoys show beams received / beams needed. A zero must stay '
-                    'dark. A two needs two beams at once.',
-                    style: text.bodyMedium?.copyWith(
-                      color: const Color(0xffb9cdd2),
-                      height: 1.45,
-                    ),
-                  ),
                 ],
               ),
             ),
