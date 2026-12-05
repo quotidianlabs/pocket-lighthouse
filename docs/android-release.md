@@ -1,8 +1,8 @@
 # Android releases
 
 The [Android release workflow](../.github/workflows/android-beta.yml) builds a
-signed universal APK and publishes it with a SHA-256 checksum to the private
-GitHub repository. A beta tag creates a GitHub pre-release for direct installs.
+signed universal APK and publishes it with a SHA-256 checksum to GitHub
+Releases. A beta tag creates a GitHub pre-release for direct installs.
 A stable tag also submits the APK to RuStore for moderation.
 Share the downloaded APK file with testers who need to install it directly.
 
@@ -15,17 +15,16 @@ Share the downloaded APK file with testers who need to install it directly.
 3. Download the APK and checksum from the resulting pre-release. Verify the
    download with `shasum -a 256 -c <apk-filename>.sha256`.
 
-The workflow uses the repo-level `ANDROID_KEYSTORE_BASE64` and
-`ANDROID_KEYSTORE_PASSWORD` secrets. Pocket Lighthouse has its own PKCS#12
-keystore with alias `upload`. GitHub Free restricts private repo workflows
-to repository-level secrets. The workflow verifies the APK against the
-pinned public certificate fingerprint before attaching it to the release.
-Keep a secure backup of the keystore and its password for future updates.
+The workflow uses the same organization Actions secrets as Habbits and Nooka.
+`ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD` provide the keystore.
+`ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` select its signing key.
+Repository secrets with these names override the organization values.
+The workflow checks the selected certificate and the signed APK against the
+shared certificate fingerprint before attaching the APK to the release.
 
 For local release signing, set `storeFile`, `storePassword`, `keyAlias`,
-and `keyPassword` in the ignored `android/key.properties`. Use alias
-`upload` and the same password for the PKCS#12 store and key. Local release
-runs use debug signing when this file is absent.
+and `keyPassword` in the ignored `android/key.properties` using the shared
+keystore. Local release runs use debug signing when this file is absent.
 
 ## Set up RuStore publishing
 
@@ -51,8 +50,8 @@ public version.
    [the Russian release notes](../android/app/rustore-release-notes-ru.txt).
    Merge the changes to `main` after CI passes.
 2. Push a stable tag matching the version before the `+`. For example,
-   `git tag -a 0.1.2 -m 'Pocket Lighthouse 0.1.2' origin/main` followed by
-   `git push origin refs/tags/0.1.2` submits version `0.1.2`.
+   `git tag -a 0.1.3 -m 'Pocket Lighthouse 0.1.3' origin/main` followed by
+   `git push origin refs/tags/0.1.3` submits version `0.1.3`.
 3. Check the workflow's RuStore link for the moderation status. RuStore uses
    the active listing details and automatically publishes the update to the
    full audience after approval.

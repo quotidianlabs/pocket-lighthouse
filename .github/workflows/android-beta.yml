@@ -5,13 +5,12 @@ on:
     tags:
       - '[0-9]+.[0-9]+.[0-9]+'
       - '[0-9]+.[0-9]+.[0-9]+-beta.[0-9]+'
-      - '[0-9]+.[0-9]+.[0-9]+-migration.[0-9]+'
 
 permissions:
   contents: write
 
 concurrency:
-  group: android-release-${{ contains(github.ref_name, '-') && github.ref_name || 'rustore' }}
+  group: android-release-${{ contains(github.ref_name, '-beta.') && github.ref_name || 'rustore' }}
   cancel-in-progress: false
 
 jobs:
@@ -47,36 +46,30 @@ jobs:
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ORG_KEY_ALIAS: ${{ contains(github.ref_name, '-migration.') && secrets.ANDROID_KEY_ALIAS || '' }}
-          ORG_KEY_PASSWORD: ${{ contains(github.ref_name, '-migration.') && secrets.ANDROID_KEY_PASSWORD || '' }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          EXPECTED_CERT_SHA256: 47ff808c4c0351163ff002b7e4d1ca097ad2ae0388e85ab22ac37c73357902bb
           VERSION_NAME: ${{ steps.version.outputs.name }}
           VERSION_CODE: ${{ steps.version.outputs.code }}
         run: |
           set -euo pipefail
           : "${KEYSTORE_BASE64:?Android signing keystore is missing}"
           : "${STORE_PASSWORD:?Android signing password is missing}"
-          if [[ "$GITHUB_REF_NAME" == *-migration.* ]]; then
-            key_alias=${ORG_KEY_ALIAS:?Organization signing alias is missing}
-            key_password=${ORG_KEY_PASSWORD:?Organization key password is missing}
-            expected_cert=47ff808c4c0351163ff002b7e4d1ca097ad2ae0388e85ab22ac37c73357902bb
-          else
-            key_alias=upload
-            key_password=$STORE_PASSWORD
-            expected_cert=c79230b960bf3c7b60481e4d2d720a042eead6e14c758bd36888cd05ca76b7fc
-          fi
+          : "${KEY_ALIAS:?Organization signing alias is missing}"
+          : "${KEY_PASSWORD:?Organization key password is missing}"
           umask 077
           keystore="$RUNNER_TEMP/pocket-lighthouse-release.keystore"
           trap 'rm -f "$keystore" android/key.properties' EXIT
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$keystore"
           test -s "$keystore"
-          keystore_fingerprint=$(keytool -exportcert -alias "$key_alias" -keystore "$keystore" \
+          keystore_fingerprint=$(keytool -exportcert -alias "$KEY_ALIAS" -keystore "$keystore" \
             -storepass:env STORE_PASSWORD | sha256sum | awk '{print $1}')
-          if [[ "$keystore_fingerprint" != "$expected_cert" ]]; then
+          if [[ "$keystore_fingerprint" != "$EXPECTED_CERT_SHA256" ]]; then
             echo "::error::The configured key alias does not match the expected release certificate."
             exit 1
           fi
           printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
-            "$keystore" "$STORE_PASSWORD" "$key_alias" "$key_password" > android/key.properties
+            "$keystore" "$STORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > android/key.properties
 
           flutter build apk --release
 
@@ -90,7 +83,7 @@ jobs:
           cert_info=$("$apksigner" verify --verbose --print-certs "$apk_dir/$apk")
           printf '%s\n' "$cert_info"
           fingerprint=$(awk '/Signer.* certificate SHA-256 digest: / {print tolower($NF)}' <<< "$cert_info" | sort -u)
-          if [[ "$fingerprint" != "$expected_cert" ]]; then
+          if [[ "$fingerprint" != "$EXPECTED_CERT_SHA256" ]]; then
             echo "::error::APK signer does not match the expected release certificate."
             exit 1
           fi
@@ -100,17 +93,7 @@ jobs:
           grep -F "package: name='io.github.quotidianlabs.pocketlighthouse' versionCode='$VERSION_CODE' versionName='$VERSION_NAME'" <<< "$badging"
           grep -F "native-code:" <<< "$badging"
           (cd "$apk_dir" && sha256sum "$apk" > "$apk.sha256")
-      - name: Store the migration candidate
-        if: ${{ contains(github.ref_name, '-migration.') }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: pocket-lighthouse-${{ github.ref_name }}
-          if-no-files-found: error
-          path: |
-            build/app/outputs/flutter-apk/pocket-lighthouse-${{ github.ref_name }}.apk
-            build/app/outputs/flutter-apk/pocket-lighthouse-${{ github.ref_name }}.apk.sha256
       - name: Publish the GitHub release
-        if: ${{ !contains(github.ref_name, '-migration.') }}
         uses: softprops/action-gh-release@v3
         with:
           name: Pocket Lighthouse ${{ github.ref_name }}
