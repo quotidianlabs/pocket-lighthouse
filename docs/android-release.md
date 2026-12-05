@@ -44,6 +44,11 @@ public version.
    {"key_id":"<key ID>","client_secret":"<RuStore private key>"}
    ```
 
+The publishing script uses the [Russian Trusted Root CA](../.github/scripts/rustore-root-ca.pem)
+for TLS verification on RuStore API requests. The certificate comes from
+[Gosuslugi](https://gu-st.ru/content/lending/russian_trusted_root_ca_pem.crt),
+as specified in [RuStore’s API domain migration guide](https://www.rustore.ru/help/en/developers/monetization/payment-callback/Preparing-the-server-for-RuStore%20API).
+
 ## Publish a stable version
 
 1. Bump `version: X.Y.Z+N` and update
