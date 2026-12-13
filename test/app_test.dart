@@ -233,6 +233,37 @@ void main() {
     });
   }
 
+  testWidgets('Enabling iOS Reduce Motion stops a running solve pulse', (
+    tester,
+  ) async {
+    await _launch(tester);
+    await _solveFirstLight(tester, stopBeforeSolve: true);
+    tester.semantics.tap(
+      find.semantics.byLabel(RegExp(r'^Lighthouse at row 5, column 2,')),
+    );
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    final boardPaint = find
+        .descendant(
+          of: find.byType(PuzzleBoard),
+          matching: find.byType(CustomPaint),
+        )
+        .first;
+    final rim = paints..circle(color: const Color(0xff9be6d4));
+    expect(boardPaint, rim);
+
+    final dispatcher = tester.platformDispatcher;
+    dispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
+      reduceMotion: true,
+    );
+    addTearDown(dispatcher.clearAccessibilityFeaturesTestValue);
+    await tester.pump();
+    expect(boardPaint, isNot(rim));
+    expect(find.text('Puzzle solved!'), findsOneWidget);
+  });
+
   testWidgets('Previous and Next navigate in order and retain progress', (
     tester,
   ) async {
