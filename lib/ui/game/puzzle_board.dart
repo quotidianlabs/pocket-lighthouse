@@ -6,14 +6,77 @@ import 'package:pocket_lighthouse/domain/puzzle.dart';
 
 const _amber = Color(0xffffd18b);
 
-class PuzzleBoard extends StatelessWidget {
+class PuzzleBoard extends StatefulWidget {
   const PuzzleBoard({required this.puzzle, required this.onTurn, super.key});
 
   final Puzzle puzzle;
   final ValueChanged<Cell> onTurn;
 
   @override
+  State<PuzzleBoard> createState() => _PuzzleBoardState();
+}
+
+class _PuzzleBoardState extends State<PuzzleBoard>
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+  late final _pulse = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 600),
+  );
+
+  bool get _reduceMotion =>
+      MediaQuery.disableAnimationsOf(context) ||
+      WidgetsBinding
+          .instance
+          .platformDispatcher
+          .accessibilityFeatures
+          .reduceMotion;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_reduceMotion) _pulse.reset();
+  }
+
+  @override
+  void didChangeAccessibilityFeatures() {
+    if (WidgetsBinding
+        .instance
+        .platformDispatcher
+        .accessibilityFeatures
+        .reduceMotion) {
+      _pulse.reset();
+    }
+  }
+
+  @override
+  void didUpdateWidget(PuzzleBoard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.puzzle == widget.puzzle) return;
+    _pulse.reset();
+    if (oldWidget.puzzle.level.id == widget.puzzle.level.id &&
+        !oldWidget.puzzle.isSolved &&
+        widget.puzzle.isSolved &&
+        !_reduceMotion) {
+      _pulse.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final puzzle = widget.puzzle;
     return DecoratedBox(
       decoration: BoxDecoration(
         color: const Color(0xff142e3b),
@@ -33,7 +96,9 @@ class PuzzleBoard extends StatelessWidget {
                 return Stack(
                   children: [
                     Positioned.fill(
-                      child: CustomPaint(painter: _BoardPainter(puzzle)),
+                      child: CustomPaint(
+                        painter: _BoardPainter(puzzle, _pulse),
+                      ),
                     ),
                     for (final cliff in puzzle.level.cliffs)
                       Positioned(
@@ -60,11 +125,13 @@ class PuzzleBoard extends StatelessWidget {
                               'column ${entry.key.column + 1}, '
                               'facing ${entry.value.name}',
                           button: true,
-                          onTap: () => onTurn(entry.key),
+                          onTap: () => widget.onTurn(entry.key),
                           excludeSemantics: true,
                           child: Material(
                             type: MaterialType.transparency,
-                            child: InkWell(onTap: () => onTurn(entry.key)),
+                            child: InkWell(
+                              onTap: () => widget.onTurn(entry.key),
+                            ),
                           ),
                         ),
                       ),
@@ -188,9 +255,10 @@ class _BuoyMarker extends StatelessWidget {
 }
 
 class _BoardPainter extends CustomPainter {
-  const _BoardPainter(this.puzzle);
+  _BoardPainter(this.puzzle, this.progress) : super(repaint: progress);
 
   final Puzzle puzzle;
+  final Animation<double> progress;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -216,11 +284,21 @@ class _BoardPainter extends CustomPainter {
       canvas.drawLine(Offset(0, line), Offset(size.width, line), grid);
     }
 
+    final phase = progress.value;
+    final pulse = phase > 0 && phase < 1 ? math.sin(phase * math.pi) : 0.0;
     final beamGlow = Paint()
-      ..color = const Color(0x22ffce83)
+      ..color = Color.lerp(
+        const Color(0x22ffce83),
+        const Color(0x80ffce83),
+        pulse,
+      )!
       ..strokeWidth = tile * .23;
     final beamCore = Paint()
-      ..color = const Color(0xa6ffce83)
+      ..color = Color.lerp(
+        const Color(0xa6ffce83),
+        const Color(0xffffe6af),
+        pulse,
+      )!
       ..strokeWidth = tile * .11;
     for (final entry in puzzle.beams.entries) {
       final direction = puzzle.directions[entry.key]!;
@@ -234,6 +312,16 @@ class _BoardPainter extends CustomPainter {
           );
       canvas.drawLine(start, end, beamGlow);
       canvas.drawLine(start, end, beamCore);
+    }
+
+    if (pulse > 0) {
+      final rim = Paint()
+        ..color = const Color(0xff9be6d4).withValues(alpha: pulse)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = tile * .025;
+      for (final buoy in puzzle.level.buoyTargets.keys) {
+        canvas.drawCircle(center(buoy), tile * (.38 + .07 * phase), rim);
+      }
     }
 
     for (final cliff in puzzle.level.cliffs) {

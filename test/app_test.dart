@@ -1,7 +1,15 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart'
-    show ListView, Scrollable, Size, SizedBox, TextButton, Theme;
+    show
+        Color,
+        CustomPaint,
+        ListView,
+        Scrollable,
+        Size,
+        SizedBox,
+        TextButton,
+        Theme;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pocket_lighthouse/data/levels.dart';
@@ -9,6 +17,7 @@ import 'package:pocket_lighthouse/data/progress_repository.dart';
 import 'package:pocket_lighthouse/domain/level.dart';
 import 'package:pocket_lighthouse/main.dart' as app;
 import 'package:pocket_lighthouse/ui/game/game_view_model.dart';
+import 'package:pocket_lighthouse/ui/game/puzzle_board.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> _turnLighthouse(WidgetTester tester, int row, int column) async {
@@ -43,7 +52,10 @@ Future<void> _launch(
   await tester.pumpAndSettle();
 }
 
-Future<void> _solveFirstLight(WidgetTester tester) async {
+Future<void> _solveFirstLight(
+  WidgetTester tester, {
+  bool stopBeforeSolve = false,
+}) async {
   for (final (row, column) in const [
     (1, 2),
     (1, 2),
@@ -52,7 +64,7 @@ Future<void> _solveFirstLight(WidgetTester tester) async {
     (5, 2),
     (5, 2),
     (5, 2),
-  ]) {
+  ].take(stopBeforeSolve ? 6 : 7)) {
     await _turnLighthouse(tester, row, column);
   }
 }
@@ -162,6 +174,64 @@ void main() {
     await _press(tester, 'Next');
     expect(find.text('Breakwater'), findsOneWidget);
   });
+
+  for (final (label, features, animated) in [
+    ('motion enabled', const FakeAccessibilityFeatures(), true),
+    (
+      'Android animations disabled',
+      const FakeAccessibilityFeatures(disableAnimations: true),
+      false,
+    ),
+    (
+      'iOS Reduce Motion',
+      const FakeAccessibilityFeatures(reduceMotion: true),
+      false,
+    ),
+  ]) {
+    testWidgets('Solve feedback with $label keeps Next available', (
+      tester,
+    ) async {
+      final dispatcher = tester.platformDispatcher;
+      dispatcher.accessibilityFeaturesTestValue = features;
+      addTearDown(dispatcher.clearAccessibilityFeaturesTestValue);
+      await _launch(tester);
+      await _solveFirstLight(tester, stopBeforeSolve: true);
+      tester.semantics.tap(
+        find.semantics.byLabel(RegExp(r'^Lighthouse at row 5, column 2,')),
+      );
+      await tester.pump();
+      expect(find.text('Puzzle solved!'), findsOneWidget);
+      final next = find.widgetWithText(TextButton, 'Next');
+      expect(tester.widget<TextButton>(next).onPressed, isNotNull);
+
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      final boardPaint = find.descendant(
+        of: find.byType(PuzzleBoard),
+        matching: find.byType(CustomPaint),
+      );
+      final beam = paints;
+      for (var index = 0; index < 9; index++) {
+        beam.line();
+      }
+      beam.line(
+        color: animated ? const Color(0xffffe6af) : const Color(0xa6ffce83),
+      );
+      expect(boardPaint.first, beam);
+
+      final rim = paints..circle(color: const Color(0xff9be6d4));
+      expect(boardPaint.first, animated ? rim : isNot(rim));
+
+      await tester.ensureVisible(next);
+      await tester.tap(next);
+      await tester.pumpAndSettle();
+      expect(find.text('Breakwater'), findsOneWidget);
+
+      await _press(tester, 'Previous');
+      expect(find.text('Puzzle solved!'), findsOneWidget);
+      expect(boardPaint.first, isNot(rim));
+    });
+  }
 
   testWidgets('Previous and Next navigate in order and retain progress', (
     tester,
