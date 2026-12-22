@@ -29,7 +29,12 @@ notes_path=android/app/rustore-release-notes-ru.txt
 draft_body=$(jq -en --rawfile notes "$notes_path" '
   ($notes | sub("\n$"; "")) as $text
   | select(($text | test("\\S")) and ($text | length <= 5000))
-  | {whatsNew: $text, publishType: "INSTANTLY", partialValue: 100}
+  | {
+      whatsNew: $text,
+      moderInfo: "Плановое обновление приложения. Описание изменений указано в разделе «Что нового».",
+      publishType: "INSTANTLY",
+      partialValue: 100
+    }
 ') || fail 'Provide nonempty RuStore release notes of at most 5,000 characters.'
 
 key_id=$(jq -er '.key_id | strings | select(length > 0)' <<< "$RUSTORE_CREDENTIALS") ||
